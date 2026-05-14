@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EcoPulse 2026 | Eco-Tech Platform</title>
+  <style>
+    :root {
+      --bg: #020706;
+      --graphite: #101614;
+      --panel: rgba(12, 28, 23, 0.58);
+      --panel-strong: rgba(16, 42, 35, 0.78);
+      --line: rgba(154, 255, 218, 0.2);
+      --text: #effff8;
+      --muted: #a4beb4;
+      --emerald: #26f2a0;
+      --green: #68ff78;
+      --cyan: #2fefff;
+      --lime: #b8ff5f;
+      --shadow: 0 28px 90px rgba(0, 0, 0, 0.42);
+      --radius: 28px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100vh;
+      cursor: none;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at 10% 10%, rgba(38, 242, 160, 0.18), transparent 33%),
+        radial-gradient(circle at 85% 12%, rgba(47, 239, 255, 0.14), transparent 32%),
+        linear-gradient(140deg, #020706 0%, #07100d 48%, #030303 100%);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+
+    body.loaded {
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    .loader {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: grid;
+      place-items: center;
+      background: #020706;
+      transition: opacity 0.8s ease, visibility 0.8s ease;
+    }
+
+    .loader.hidden {
+      visibility: hidden;
+      opacity: 0;
+    }
+
+    .loader-core {
+      position: relative;
+      width: min(320px, 78vw);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(104, 255, 120, 0.2);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(38, 242, 160, 0.22), transparent 62%);
+      box-shadow: 0 0 80px rgba(38, 242, 160, 0.3);
+      animation: pulseLoad 1.9s ease-in-out infinite;
+    }
+
+    .loader-core::before,
+    .loader-core::after {
+      content: "";
+      position: absolute;
+      inset: 18%;
+      border: 1px solid transparent;
+      border-top-color: var(--cyan);
+      border-radius: 50%;
+      animation: spin 2.6s linear infinite;
+    }
+
+    .loader-core::after {
+      inset: 32%;
+      border-top-color: var(--green);
+      animation-duration: 1.4s;
+      animation-direction: reverse;
+    }
+
+    .loader span {
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+    }
+
+    .cursor,
+    .cursor-dot {
+      position: fixed;
+      z-index: 1200;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+    }
+
+    .cursor {
+      width: 38px;
+      height: 38px;
+      border: 1px solid rgba(47, 239, 255, 0.5);
+      box-shadow: 0 0 22px rgba(47, 239, 255, 0.35);
+      transition: width 0.2s ease, height 0.2s ease, border-color 0.2s ease;
+    }
+
+    .cursor-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--green);
+      box-shadow: 0 0 16px var(--green);
+    }
+
+    .cursor.active {
+      width: 58px;
+      height: 58px;
+      border-color: rgba(104, 255, 120, 0.75);
+    }
+
+    .ambient {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .orb {
+      position: absolute;
+      width: 32vw;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(38, 242, 160, 0.16), transparent 66%);
+      filter: blur(16px);
+      animation: drift 18s ease-in-out infinite alternate;
+    }
+
+    .orb:nth-child(1) { left: -10vw; top: 8vh; }
+    .orb:nth-child(2) { right: -12vw; top: 38vh; background: radial-gradient(circle, rgba(47, 239, 255, 0.14), transparent 68%); animation-delay: -6s; }
+    .orb:nth-child(3) { left: 35vw; bottom: -18vw; background: radial-gradient(circle, rgba(184, 255, 95, 0.12), transparent 66%); animation-delay: -12s; }
+
+    .leaf-particles {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .leaf {
+      position: absolute;
+      width: 11px;
+      height: 18px;
+      border-radius: 90% 0 90% 0;
+      background: linear-gradient(145deg, rgba(104, 255, 120, 0.76), rgba(47, 239, 255, 0.16));
+      box-shadow: 0 0 20px rgba(104, 255, 120, 0.35);
+      opacity: 0.55;
+      animation: fall var(--duration) linear infinite;
+      animation-delay: var(--delay);
+      left: var(--x);
+    }
+
+    .nav {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      z-index: 100;
+      width: min(1180px, calc(100% - 28px));
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      background: rgba(4, 10, 8, 0.48);
+      backdrop-filter: blur(22px);
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.28);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 32% 28%, #effff8 0 7%, transparent 8%),
+        conic-gradient(from 130deg, var(--green), var(--cyan), var(--emerald), var(--green));
+      box-shadow: 0 0 24px rgba(38, 242, 160, 0.52);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: rgba(239, 255, 248, 0.78);
+      font-size: 14px;
+    }
+
+    .nav-links a {
+      padding: 8px 12px;
+      border-radius: 999px;
+      transition: color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+      background: rgba(38, 242, 160, 0.11);
+      box-shadow: inset 0 0 0 1px rgba(104, 255, 120, 0.22);
+    }
+
+    .nav-cta {
+      padding: 9px 15px;
+      border-radius: 999px;
+      background: rgba(104, 255, 120, 0.12);
+      color: var(--green);
+      font-size: 14px;
+      font-weight: 800;
+      box-shadow: inset 0 0 0 1px rgba(104, 255, 120, 0.28);
+    }
+
+    .hero {
+      position: relative;
+      min-height: 100svh;
+      display: grid;
+      align-items: end;
+      padding: 118px max(24px, calc((100vw - 1180px) / 2)) 40px;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -3;
+      background:
+        linear-gradient(90deg, rgba(2, 7, 6, 0.82) 0%, rgba(2, 7, 6, 0.38) 52%, rgba(2, 7, 6, 0.88) 100%),
+        linear-gradient(0deg, var(--bg) 0%, rgba(2, 7, 6, 0.2) 38%),
+        url("https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=2200&q=88") center/cover;
+      transform: scale(1.05);
+      animation: heroZoom 16s ease-in-out infinite alternate;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(300px, 0.65fr);
+      gap: 34px;
+      align-items: end;
+      width: 100%;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 22px;
+      padding: 8px 12px;
+      border: 1px solid rgba(104, 255, 120, 0.24);
+      border-radius: 999px;
+      background: rgba(4, 15, 12, 0.48);
+      color: #caffe0;
+      backdrop-filter: blur(18px);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 18px var(--green);
+    }
+
+    h1 {
+      max-width: 920px;
+      font-size: clamp(48px, 9vw, 118px);
+      line-height: 0.94;
+      letter-spacing: 0;
+      text-wrap: balance;
+    }
+
+    .gradient-text {
+      background: linear-gradient(105deg, #f4fff8 0%, #8dffaf 34%, #2fefff 74%, #f4fff8 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 0 54px rgba(38, 242, 160, 0.16);
+    }
+
+    .hero-copy {
+      max-width: 650px;
+      margin-top: 24px;
+      color: rgba(239, 255, 248, 0.76);
+      font-size: clamp(17px, 2vw, 22px);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 34px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 52px;
+      padding: 0 22px;
+      border: 0;
+      border-radius: 999px;
+      cursor: none;
+      font-weight: 900;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--green), var(--cyan));
+      color: #02100c;
+      box-shadow: 0 0 28px rgba(47, 239, 255, 0.24), 0 0 60px rgba(38, 242, 160, 0.18);
+    }
+
+    .btn-ghost {
+      border: 1px solid rgba(239, 255, 248, 0.18);
+      background: rgba(239, 255, 248, 0.06);
+      color: var(--text);
+      backdrop-filter: blur(18px);
+    }
+
+    .btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 0 34px rgba(104, 255, 120, 0.26), 0 18px 40px rgba(0, 0, 0, 0.28);
+    }
+
+    .event-card {
+      align-self: stretch;
+      padding: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: var(--radius);
+      background: linear-gradient(160deg, rgba(10, 28, 23, 0.76), rgba(10, 16, 15, 0.34));
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(24px);
+      transform: translateY(var(--parallax, 0));
+    }
+
+    .event-card h2 {
+      margin-bottom: 8px;
+      font-size: 18px;
+    }
+
+    .event-card p {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .timer {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 24px 0;
+    }
+
+    .time-box {
+      min-width: 0;
+      padding: 14px 8px;
+      border: 1px solid rgba(104, 255, 120, 0.17);
+      border-radius: 18px;
+      background: rgba(239, 255, 248, 0.06);
+      text-align: center;
+      box-shadow: inset 0 0 24px rgba(38, 242, 160, 0.05);
+    }
+
+    .time-box strong {
+      display: block;
+      color: var(--green);
+      font-size: clamp(22px, 3vw, 34px);
+      line-height: 1;
+    }
+
+    .time-box span {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    .hero-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .mini-metric {
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .mini-metric strong {
+      display: block;
+      color: var(--text);
+      font-size: 20px;
+    }
+
+    main {
+      position: relative;
+      z-index: 2;
+    }
+
+    section {
+      padding: 100px max(24px, calc((100vw - 1180px) / 2));
+    }
+
+    .section-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 34px;
+    }
+
+    .section-kicker {
+      color: var(--green);
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    h2 {
+      max-width: 780px;
+      margin-top: 10px;
+      font-size: clamp(34px, 5vw, 68px);
+      line-height: 1.02;
+      letter-spacing: 0;
+      text-wrap: balance;
+    }
+
+    .section-text {
+      max-width: 460px;
+      color: var(--muted);
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 16px;
+    }
+
+    .eco-card {
+      position: relative;
+      min-height: 300px;
+      overflow: hidden;
+      padding: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: var(--radius);
+      background: var(--panel);
+      backdrop-filter: blur(22px);
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.24);
+      transition: transform 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .eco-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -2;
+      background: var(--image) center/cover;
+      opacity: 0.28;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .eco-card::after {
+      content: "";
+      position: absolute;
+      inset: auto 18px 18px 18px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--green), var(--cyan), transparent);
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    .eco-card:hover {
+      transform: translateY(-10px);
+      border-color: rgba(104, 255, 120, 0.42);
+      box-shadow: 0 22px 70px rgba(38, 242, 160, 0.16);
+    }
+
+    .eco-card:hover::before {
+      opacity: 0.4;
+      transform: scale(1.06);
+    }
+
+    .eco-card:hover::after {
+      opacity: 1;
+    }
+
+    .card-icon {
+      display: grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      margin-bottom: 60px;
+      border-radius: 16px;
+      background: rgba(104, 255, 120, 0.12);
+      color: var(--green);
+      font-size: 24px;
+      box-shadow: inset 0 0 0 1px rgba(104, 255, 120, 0.22), 0 0 30px rgba(104, 255, 120, 0.12);
+    }
+
+    .eco-card h3 {
+      margin-bottom: 10px;
+      font-size: 22px;
+      line-height: 1.1;
+    }
+
+    .eco-card p {
+      color: rgba(239, 255, 248, 0.74);
+      font-size: 14px;
+    }
+
+    .why {
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 34px;
+      align-items: center;
+    }
+
+    .planet-panel {
+      min-height: 560px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--radius);
+      background:
+        linear-gradient(180deg, rgba(2, 7, 6, 0.05), rgba(2, 7, 6, 0.85)),
+        url("https://images.unsplash.com/photo-1614730321146-b6fa6a46bcb4?auto=format&fit=crop&w=1400&q=88") center/cover;
+      box-shadow: var(--shadow);
+      transform: translateY(var(--parallax, 0));
+    }
+
+    .why-list {
+      display: grid;
+      gap: 14px;
+    }
+
+    .why-item {
+      padding: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.055);
+      backdrop-filter: blur(18px);
+    }
+
+    .why-item strong {
+      display: block;
+      margin-bottom: 6px;
+      color: #eafff4;
+      font-size: 18px;
+    }
+
+    .why-item p {
+      color: var(--muted);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .stat {
+      padding: 34px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--radius);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03));
+      backdrop-filter: blur(18px);
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.22);
+    }
+
+    .stat strong {
+      display: block;
+      margin-bottom: 10px;
+      background: linear-gradient(120deg, var(--green), var(--cyan));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      font-size: clamp(42px, 6vw, 76px);
+      line-height: 1;
+    }
+
+    .stat p {
+      color: var(--muted);
+      font-size: 17px;
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr 1fr;
+      grid-auto-rows: 260px;
+      gap: 16px;
+    }
+
+    .gallery figure {
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--radius);
+      background: #0b1511;
+      box-shadow: 0 18px 54px rgba(0, 0, 0, 0.25);
+    }
+
+    .gallery figure:nth-child(1),
+    .gallery figure:nth-child(4) {
+      grid-row: span 2;
+    }
+
+    .gallery img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: saturate(1.04) contrast(1.04);
+      transition: transform 0.5s ease, filter 0.5s ease;
+    }
+
+    .gallery figcaption {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 18px;
+      padding: 12px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      background: rgba(2, 7, 6, 0.45);
+      backdrop-filter: blur(18px);
+      font-weight: 800;
+    }
+
+    .gallery figure:hover img {
+      transform: scale(1.06);
+      filter: saturate(1.22) contrast(1.08);
+    }
+
+    .stories {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .story {
+      padding: 26px;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.055);
+      backdrop-filter: blur(18px);
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    .story:hover {
+      transform: translateY(-6px);
+      border-color: rgba(47, 239, 255, 0.34);
+    }
+
+    .story p {
+      color: rgba(239, 255, 248, 0.78);
+      font-size: 17px;
+    }
+
+    .person {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      object-fit: cover;
+      box-shadow: 0 0 0 2px rgba(104, 255, 120, 0.2);
+    }
+
+    .person strong {
+      display: block;
+    }
+
+    .person span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .faq-wrap {
+      display: grid;
+      grid-template-columns: 0.8fr 1.2fr;
+      gap: 34px;
+    }
+
+    .faq {
+      display: grid;
+      gap: 12px;
+    }
+
+    .faq-item {
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.055);
+      backdrop-filter: blur(18px);
+      overflow: hidden;
+    }
+
+    .faq-question {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 20px 22px;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      cursor: none;
+      text-align: left;
+      font-weight: 900;
+    }
+
+    .faq-question span:last-child {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(104, 255, 120, 0.12);
+      color: var(--green);
+      transition: transform 0.25s ease;
+    }
+
+    .faq-answer {
+      max-height: 0;
+      overflow: hidden;
+      color: var(--muted);
+      transition: max-height 0.32s ease;
+    }
+
+    .faq-answer p {
+      padding: 0 22px 20px;
+    }
+
+    .faq-item.open .faq-question span:last-child {
+      transform: rotate(45deg);
+    }
+
+    .contact {
+      display: grid;
+      grid-template-columns: 0.85fr 1.15fr;
+      gap: 24px;
+      align-items: stretch;
+      padding-bottom: 70px;
+    }
+
+    .contact-info,
+    form {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(20px);
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.22);
+    }
+
+    .contact-info {
+      padding: 34px;
+      background:
+        linear-gradient(180deg, rgba(2, 7, 6, 0.08), rgba(2, 7, 6, 0.78)),
+        url("https://images.unsplash.com/photo-1473773508845-188df298d2d1?auto=format&fit=crop&w=1200&q=88") center/cover;
+    }
+
+    .contact-info p {
+      max-width: 360px;
+      margin-top: 16px;
+      color: rgba(239, 255, 248, 0.75);
+    }
+
+    form {
+      display: grid;
+      gap: 14px;
+      padding: 24px;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    label {
+      display: grid;
+      gap: 8px;
+      color: rgba(239, 255, 248, 0.78);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: 18px;
+      outline: none;
+      background: rgba(2, 7, 6, 0.42);
+      color: var(--text);
+      padding: 15px 16px;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    textarea {
+      min-height: 130px;
+      resize: vertical;
+    }
+
+    input:focus,
+    textarea:focus {
+      border-color: rgba(104, 255, 120, 0.5);
+      box-shadow: 0 0 0 4px rgba(104, 255, 120, 0.08);
+    }
+
+    footer {
+      padding: 36px max(24px, calc((100vw - 1180px) / 2));
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(2, 7, 6, 0.56);
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      color: var(--muted);
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.75s ease, transform 0.75s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes pulseLoad {
+      50% { transform: scale(1.035); }
+    }
+
+    @keyframes drift {
+      to { transform: translate3d(5vw, -4vh, 0) scale(1.08); }
+    }
+
+    @keyframes fall {
+      from { transform: translate3d(0, -12vh, 0) rotate(0deg); }
+      to { transform: translate3d(70px, 112vh, 0) rotate(360deg); }
+    }
+
+    @keyframes heroZoom {
+      to { transform: scale(1.11) translateY(-10px); }
+    }
+
+    @media (max-width: 1050px) {
+      .cards,
+      .stories,
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .hero-grid,
+      .why,
+      .faq-wrap,
+      .contact {
+        grid-template-columns: 1fr;
+      }
+
+      .event-card {
+        max-width: 640px;
+      }
+
+      .gallery {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      body,
+      .btn,
+      .faq-question {
+        cursor: auto;
+      }
+
+      .cursor,
+      .cursor-dot {
+        display: none;
+      }
+
+      .nav {
+        top: 10px;
+        border-radius: 24px;
+        align-items: flex-start;
+      }
+
+      .nav-links {
+        display: none;
+      }
+
+      .nav-cta {
+        font-size: 12px;
+      }
+
+      .hero {
+        padding-top: 100px;
+      }
+
+      .hero-strip,
+      .timer,
+      .cards,
+      .stats,
+      .stories,
+      .gallery,
+      .field-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .gallery {
+        grid-auto-rows: 260px;
+      }
+
+      .gallery figure:nth-child(1),
+      .gallery figure:nth-child(4) {
+        grid-row: span 1;
+      }
+
+      .section-head,
+      .footer-inner {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      section {
+        padding-top: 76px;
+        padding-bottom: 76px;
+      }
+
+      .planet-panel {
+        min-height: 390px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="loader" aria-label="Загрузка сайта">
+    <div class="loader-core"><span>EcoPulse</span></div>
+  </div>
+
+  <div class="cursor" aria-hidden="true"></div>
+  <div class="cursor-dot" aria-hidden="true"></div>
+
+  <div class="ambient" aria-hidden="true">
+    <span class="orb"></span>
+    <span class="orb"></span>
+    <span class="orb"></span>
+  </div>
+  <div class="leaf-particles" aria-hidden="true"></div>
+
+  <nav class="nav">
+    <a class="brand" href="#top" aria-label="EcoPulse">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>EcoPulse</span>
+    </a>
+    <div class="nav-links" aria-label="Навигация">
+      <a href="#solutions">Направления</a>
+      <a href="#why">Важность</a>
+      <a href="#gallery">Галерея</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <a class="nav-cta" href="#contact">Вступить</a>
+  </nav>
+
+  <header class="hero" id="top">
+    <div class="hero-grid">
+      <div>
+        <div class="eyebrow">Eco-tech movement 2026</div>
+        <h1>Будущее планеты начинается <span class="gradient-text">с зелёных технологий</span></h1>
+        <p class="hero-copy">Объединяем людей, данные и природные решения, чтобы восстанавливать леса, снижать отходы и запускать экологичные проекты нового поколения.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="#contact">Присоединиться</a>
+          <a class="btn btn-ghost" href="#solutions">Подробнее</a>
+        </div>
+      </div>
+
+      <aside class="event-card parallax-card" aria-label="Таймер экологической акции">
+        <h2>Глобальная эко-акция</h2>
+        <p>До старта цифрового марафона по очистке городов, парков и береговых линий.</p>
+        <div class="timer">
+          <div class="time-box"><strong id="days">00</strong><span>дней</span></div>
+          <div class="time-box"><strong id="hours">00</strong><span>часов</span></div>
+          <div class="time-box"><strong id="minutes">00</strong><span>минут</span></div>
+          <div class="time-box"><strong id="seconds">00</strong><span>секунд</span></div>
+        </div>
+        <div class="hero-strip">
+          <div class="mini-metric"><strong>24/7</strong>эко-мониторинг</div>
+          <div class="mini-metric"><strong>AI</strong>карта угроз</div>
+          <div class="mini-metric"><strong>Zero</strong>waste миссии</div>
+        </div>
+      </aside>
+    </div>
+  </header>
+
+  <main>
+    <section id="solutions">
+      <div class="section-head reveal">
+        <div>
+          <div class="section-kicker">Направления</div>
+          <h2>Пять системных способов защищать природу уже сейчас.</h2>
+        </div>
+        <p class="section-text">Каждое направление соединяет городскую инфраструктуру, волонтёров, аналитику и понятные ежедневные действия.</p>
+      </div>
+
+      <div class="cards">
+        <article class="eco-card reveal" style="--image:url('https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?auto=format&fit=crop&w=900&q=84')">
+          <div class="card-icon">↻</div>
+          <h3>Переработка отходов</h3>
+          <p>Умная сортировка, локальные пункты сбора и прозрачная цепочка переработки от дома до завода.</p>
+        </article>
+        <article class="eco-card reveal" style="--image:url('https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=900&q=84')">
+          <div class="card-icon">☀</div>
+          <h3>Чистая энергия</h3>
+          <p>Солнечные панели, ветровая генерация и энергоэффективные дома с реальными метриками экономии.</p>
+        </article>
+        <article class="eco-card reveal" style="--image:url('https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=900&q=84')">
+          <div class="card-icon">⌁</div>
+          <h3>Защита лесов</h3>
+          <p>Дроны, спутниковые снимки и общественные патрули помогают быстрее замечать вырубки и пожары.</p>
+        </article>
+        <article class="eco-card reveal" style="--image:url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=84')">
+          <div class="card-icon">◒</div>
+          <h3>Экологичный образ жизни</h3>
+          <p>Меньше одноразового, больше осознанного потребления, локальных продуктов и чистой мобильности.</p>
+        </article>
+        <article class="eco-card reveal" style="--image:url('https://images.unsplash.com/photo-1497436072909-f5e4be1713c8?auto=format&fit=crop&w=900&q=84')">
+          <div class="card-icon">✦</div>
+          <h3>Green technologies</h3>
+          <p>Сенсоры качества воздуха, AI-прогнозы, углеродный учёт и платформы для климатических проектов.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="why" id="why">
+      <div class="planet-panel parallax-card reveal" aria-label="Вид планеты из космоса"></div>
+      <div class="reveal">
+        <div class="section-kicker">Почему это важно</div>
+        <h2>Экология больше не тема будущего. Это операционная система нашей жизни.</h2>
+        <div class="why-list">
+          <div class="why-item">
+            <strong>Климат влияет на здоровье и экономику</strong>
+            <p>Чистый воздух, вода и устойчивые города уменьшают риски для людей и делают сообщества сильнее.</p>
+          </div>
+          <div class="why-item">
+            <strong>Природа хранит баланс</strong>
+            <p>Леса, почвы и океаны поглощают углерод, поддерживают биоразнообразие и защищают от экстремальной погоды.</p>
+          </div>
+          <div class="why-item">
+            <strong>Технологии ускоряют перемены</strong>
+            <p>Данные помогают видеть проблему точно, а цифровые платформы превращают заботу о природе в массовое действие.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head reveal">
+        <div>
+          <div class="section-kicker">Impact dashboard</div>
+          <h2>Измеримый эффект движения.</h2>
+        </div>
+        <p class="section-text">Цифры обновляются как живой пульс проекта и показывают, что совместные действия складываются в масштаб.</p>
+      </div>
+      <div class="stats">
+        <div class="stat reveal"><strong data-counter="18.4">0</strong><p>миллиона тонн отходов направлено на переработку</p></div>
+        <div class="stat reveal"><strong data-counter="64">0</strong><p>тысячи волонтёров подключились к акциям</p></div>
+        <div class="stat reveal"><strong data-counter="1270">0</strong><p>экологических проектов запущено в регионах</p></div>
+      </div>
+    </section>
+
+    <section id="gallery">
+      <div class="section-head reveal">
+        <div>
+          <div class="section-kicker">Галерея природы</div>
+          <h2>То, что мы защищаем.</h2>
+        </div>
+      </div>
+      <div class="gallery">
+        <figure class="reveal"><img src="https://images.unsplash.com/photo-1501854140801-50d01698950b?auto=format&fit=crop&w=1100&q=86" alt="Зелёные горы и долина"><figcaption>Горные экосистемы</figcaption></figure>
+        <figure class="reveal"><img src="https://images.unsplash.com/photo-1433086966358-54859d0ed716?auto=format&fit=crop&w=900&q=86" alt="Водопад в лесу"><figcaption>Чистая вода</figcaption></figure>
+        <figure class="reveal"><img src="https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=900&q=86" alt="Природный ландшафт на рассвете"><figcaption>Дикие ландшафты</figcaption></figure>
+        <figure class="reveal"><img src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1100&q=86" alt="Солнечный свет в лесу"><figcaption>Живые леса</figcaption></figure>
+        <figure class="reveal"><img src="https://images.unsplash.com/photo-1490730141103-6cac27aaab94?auto=format&fit=crop&w=900&q=86" alt="Солнце над природой"><figcaption>Новая энергия</figcaption></figure>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head reveal">
+        <div>
+          <div class="section-kicker">Истории</div>
+          <h2>Люди, которые уже двигают зелёную волну.</h2>
+        </div>
+      </div>
+      <div class="stories">
+        <article class="story reveal">
+          <p>“Мы начали с одной уборки берега, а теперь ведём карту загрязнений для всего района.”</p>
+          <div class="person"><img class="avatar" src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=160&q=80" alt="Алина"><div><strong>Алина</strong><span>координатор волонтёров</span></div></div>
+        </article>
+        <article class="story reveal">
+          <p>“Сенсоры качества воздуха помогли школе доказать проблему и добиться озеленения улицы.”</p>
+          <div class="person"><img class="avatar" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=160&q=80" alt="Дамир"><div><strong>Дамир</strong><span>инженер проекта</span></div></div>
+        </article>
+        <article class="story reveal">
+          <p>“Эко-привычки стали понятными, когда приложение показало мой личный след в цифрах.”</p>
+          <div class="person"><img class="avatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=160&q=80" alt="Мария"><div><strong>Мария</strong><span>участница EcoPulse</span></div></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="faq-wrap" id="faq">
+      <div class="reveal">
+        <div class="section-kicker">FAQ</div>
+        <h2>Коротко о главном.</h2>
+        <p class="section-text">Платформа открыта для волонтёров, школ, городских команд, бизнеса и всех, кто хочет действовать экологично.</p>
+      </div>
+      <div class="faq reveal">
+        <div class="faq-item open">
+          <button class="faq-question" type="button"><span>Как присоединиться к проекту?</span><span>+</span></button>
+          <div class="faq-answer"><p>Оставьте заявку в форме ниже. Мы пришлём ближайшие акции, цифровые инструменты и список локальных команд.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-question" type="button"><span>Нужен ли опыт в экологии?</span><span>+</span></button>
+          <div class="faq-answer"><p>Нет. Можно начать с простых задач: сортировка, фотофиксация проблем, участие в акциях или помощь с коммуникациями.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-question" type="button"><span>Как технологии помогают природе?</span><span>+</span></button>
+          <div class="faq-answer"><p>Сенсоры, карты, спутниковые данные и аналитика показывают, где проблема острее всего и какие действия дают лучший результат.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-question" type="button"><span>Можно ли подключить школу или компанию?</span><span>+</span></button>
+          <div class="faq-answer"><p>Да. Мы поддерживаем командные эко-миссии, образовательные форматы и корпоративные волонтёрские программы.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="contact" id="contact">
+      <div class="contact-info reveal">
+        <div class="section-kicker">Join the mission</div>
+        <h2>Запусти свой зелёный вклад.</h2>
+        <p>Расскажите, чем хотите помочь: волонтёрством, идеей, партнёрством, медиа или технологиями.</p>
+      </div>
+      <form class="reveal">
+        <div class="field-grid">
+          <label>Имя<input type="text" name="name" placeholder="Ваше имя" required></label>
+          <label>Email<input type="email" name="email" placeholder="you@example.com" required></label>
+        </div>
+        <label>Направление<input type="text" name="topic" placeholder="Леса, переработка, энергия, технологии"></label>
+        <label>Сообщение<textarea name="message" placeholder="Расскажите о себе и вашей идее"></textarea></label>
+        <button class="btn btn-primary" type="submit">Отправить заявку</button>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"></span><span>EcoPulse</span></a>
+      <div class="footer-links">
+        <a href="#solutions">Направления</a>
+        <a href="#why">Миссия</a>
+        <a href="#gallery">Природа</a>
+        <a href="#contact">Контакты</a>
+      </div>
+      <span>© 2026 EcoPulse. Future is green.</span>
+    </div>
+  </footer>
+
+  <script>
+    const loader = document.querySelector(".loader");
+    const leaves = document.querySelector(".leaf-particles");
+    const cursor = document.querySelector(".cursor");
+    const dot = document.querySelector(".cursor-dot");
+    const counters = document.querySelectorAll("[data-counter]");
+    const revealItems = document.querySelectorAll(".reveal");
+    const parallaxItems = document.querySelectorAll(".parallax-card");
+    const endDate = new Date("2026-06-05T10:00:00+05:00").getTime();
+    let countersStarted = false;
+
+    window.addEventListener("load", () => {
+      setTimeout(() => {
+        loader.classList.add("hidden");
+        document.body.classList.add("loaded");
+      }, 650);
+    });
+
+    for (let i = 0; i < 34; i += 1) {
+      const leaf = document.createElement("span");
+      leaf.className = "leaf";
+      leaf.style.setProperty("--x", `${Math.random() * 100}vw`);
+      leaf.style.setProperty("--duration", `${10 + Math.random() * 18}s`);
+      leaf.style.setProperty("--delay", `${Math.random() * -22}s`);
+      leaves.appendChild(leaf);
+    }
+
+    window.addEventListener("mousemove", (event) => {
+      cursor.style.left = `${event.clientX}px`;
+      cursor.style.top = `${event.clientY}px`;
+      dot.style.left = `${event.clientX}px`;
+      dot.style.top = `${event.clientY}px`;
+    });
+
+    document.querySelectorAll("a, button, input, textarea").forEach((item) => {
+      item.addEventListener("mouseenter", () => cursor.classList.add("active"));
+      item.addEventListener("mouseleave", () => cursor.classList.remove("active"));
+    });
+
+    function updateTimer() {
+      const diff = Math.max(0, endDate - Date.now());
+      const days = Math.floor(diff / 86400000);
+      const hours = Math.floor((diff % 86400000) / 3600000);
+      const minutes = Math.floor((diff % 3600000) / 60000);
+      const seconds = Math.floor((diff % 60000) / 1000);
+      document.getElementById("days").textContent = String(days).padStart(2, "0");
+      document.getElementById("hours").textContent = String(hours).padStart(2, "0");
+      document.getElementById("minutes").textContent = String(minutes).padStart(2, "0");
+      document.getElementById("seconds").textContent = String(seconds).padStart(2, "0");
+    }
+
+    updateTimer();
+    setInterval(updateTimer, 1000);
+
+    function animateCounters() {
+      counters.forEach((counter) => {
+        const target = Number(counter.dataset.counter);
+        const isDecimal = !Number.isInteger(target);
+        const duration = 1600;
+        const start = performance.now();
+
+        function tick(now) {
+          const progress = Math.min((now - start) / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          const value = target * eased;
+          counter.textContent = isDecimal ? value.toFixed(1) : Math.round(value).toLocaleString("ru-RU");
+          if (progress < 1) requestAnimationFrame(tick);
+        }
+
+        requestAnimationFrame(tick);
+      });
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("visible");
+        if (entry.target.querySelector("[data-counter]") && !countersStarted) {
+          countersStarted = true;
+          animateCounters();
+        }
+      });
+    }, { threshold: 0.18 });
+
+    revealItems.forEach((item) => observer.observe(item));
+    document.querySelector(".stats").classList.add("reveal");
+    observer.observe(document.querySelector(".stats"));
+
+    document.querySelectorAll(".faq-item").forEach((item) => {
+      const button = item.querySelector(".faq-question");
+      const answer = item.querySelector(".faq-answer");
+      if (item.classList.contains("open")) answer.style.maxHeight = `${answer.scrollHeight}px`;
+
+      button.addEventListener("click", () => {
+        const isOpen = item.classList.toggle("open");
+        answer.style.maxHeight = isOpen ? `${answer.scrollHeight}px` : "0";
+      });
+    });
+
+    window.addEventListener("scroll", () => {
+      const scrollY = window.scrollY;
+      parallaxItems.forEach((item, index) => {
+        const speed = index % 2 ? -0.04 : 0.055;
+        item.style.setProperty("--parallax", `${scrollY * speed}px`);
+      });
+    }, { passive: true });
+
+    document.querySelector("form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const button = event.currentTarget.querySelector("button");
+      button.textContent = "Заявка отправлена";
+      button.style.background = "linear-gradient(135deg, #b8ff5f, #26f2a0)";
+      event.currentTarget.reset();
+      setTimeout(() => {
+        button.textContent = "Отправить заявку";
+        button.style.background = "";
+      }, 2600);
+    });
+  </script>
+</body>
+</html>
